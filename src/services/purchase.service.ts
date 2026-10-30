@@ -13,7 +13,6 @@ export async function createPurchase(
 ): Promise<Purchase> {
   const supabase = await createClient()
 
-  // 결제 고유번호 생성 (충돌 없는 랜덤 ID). PortOne의 paymentId로 그대로 사용한다.
   const paymentId = crypto.randomUUID()
 
   const { data, error } = await supabase

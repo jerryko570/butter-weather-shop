@@ -13,7 +13,7 @@ async function postPurchase(input: CreatePurchaseInput): Promise<Purchase> {
     throw new Error(error ?? '주문에 실패했습니다.')
   }
 
-  return res.json()
+  return res.json() // 서버가 보낸 13칸을 문자열에서 객체로 꺼냄 (받기는 맞는데, 완성은 서버)
 }
 
 export const usePurchase = () => {

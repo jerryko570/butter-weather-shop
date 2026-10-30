@@ -74,8 +74,9 @@ export default function ProductDetailPage() {
         onSuccess: (createdPurchase) => {
           // 체인구조: mutate(데이터, {onSuccess})
           // 앞이 성공해야 다음이 도는 순서 체인
-          // — trackEvent 먼저, 그다음 setShowSuccess.
+          // — trackEvent 먼저, 그다음 setShowSuccess. (이게 서버에 가고 다시 돌아옴 -> purchase.mutate 서버로 보냄)
           payment.mutate(createdPurchase, {
+            // 완성된 주문이 createdPurchase로 돌아옴
             onSuccess: () => {
               trackEvent('purchase', {
                 product_id: product.id,
