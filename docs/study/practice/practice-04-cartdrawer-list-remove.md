@@ -1,69 +1,86 @@
 ```ts
-const handlePurchase = () => {
-  purchase.mutate({
-    product_id: product.id,
-    product_name: product.name,
-    quantity,
-    price_krw: product.price_krw * quantity,
-    price_usd: product.price_usd ? product.price_usd * quantity : null,
-  })
-}
+// api 커스텀 훅
 
+async function postPurchase(input: CreatePurchaseInput) : Promise<Purchase> {
 
-
-export const usePurchase = () => {
-  return useMutation({
-    MutationFn: postPurchase
-  })
-}
-
-async function postPurchase(input: CreatPurchaseInput): Promise<Purchase> {
-
-  // 들어가는 것 5칸 (입력) , 나오는 것 13칸 (완성본)
-  // Omit <Purchase, 8칸> --> 서버가 나머지 8칸 서바가 채운 완성본
-
-  const res = await fetch('/api/purchases', {
+  const res = await fetch('api/purchases', {
     method: 'POST',
-    headers: {'Content-Type', {'application/json'}},
+    headers: {'Content-Type', 'application:json'},
     body: JSON.stringify(input)
   })
 
   if(!res.ok) {
     const {error} = res.json()
-    thorw error New Error(error ?? '에러남')
+    throw new Error (error ? '입력해리')
   }
 
   return res.json()
 }
 
+export const usePurchase = () => {
+  return useMutation({
+    mutationFn: postPurchase
+  })
+}
 
-import { NextResponse } from 'next/server'
-import type { CreatePurchaseInput } from '@/types/purchase'
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json() as CreatePurchaseInput)
+    const body = await request.json()
 
-    if (
-            !body.product_id ||
+    if(
+      !body.product_id ||
       !body.product_name ||
-      !body.quantity ||
+      !body.qudntity ||
       !body.price_krw
     ) {
       return NextResponse.json(
-        {error: 'dddd'},
+        {error: '입력해라'}
         {status: 400}
-      )
+        )
     }
+
+    const purchase = await createPurchase(body)
+    // 위임의 실제 매커니즘
+
+      return NextResponse.json(purchase, {
+        {status: 201}
+      })
+
+
+  catch (error) {
+    console.error('히히에러남')
+
+    return NextResponse.json(
+      {error: '주문중 오류발생'}
+      {status: 500}
+    )
   }
 }
+}
 
-/**
- * createPurchase는 실행 -> DB에 저장하고 13칸 반환 -> route 서버가 nextResponse 응앋ㅂ 만들어 201/400/500 클라에 보냄 -> 클라가 응답받아 res.ok 보고 res.json() 성공 / throw 실패
- *
- *
- *
-*/
+export async function createPurchase(input: CreatePurchaseInput): Promise<Purchase>
+ {
+const supabase = await creatClient()
+const paymentId = crypto.randomUUid()
 
+const { data, error } = await supabase
+.from('purchases')
+.insert({
+      payment_id: paymentId,
+      product_id: input.product_id,
+      product_name: input.product_name,
+      quantity: input.quantity,
+      price_krw: input.price_krw,
+      price_usd: input.price_usd,
+      total_price: input.price_krw,
+      status: 'pending',
+    })
+    .select()
+    .single()
+
+    if (error) throw error
+    return data as Purchase
+}
 
 ```
