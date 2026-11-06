@@ -1,0 +1,35 @@
+# 🐛 디버깅 스터디 로그 (Debugging Log)
+
+> 매일 디버깅 미니 1개를 **실제 코드로 해보고** 여기 누적. "암기"가 아니라 "한 번 써봄"이 목표.
+> 깊어진 주제는 번호 노트로 **승격**(예: [[40-console-log-debugging]]).
+> 추적 대시보드는 [GROWTH.md] ⑥독립디버깅 축 참조. 최종 지향: **혼자 원인 추적·해결 + 이해한 디버깅 원리를 다른 버그에도 재사용.**
+
+---
+
+## 🔁 일일 커리큘럼 (로테이션 — 하루 1개)
+
+> 🌐브라우저 디버깅 ↔ 📝VS Code(코드) 디버깅을 번갈아. 전날 약점에 맞춰 코치가 제안.
+
+1. **Console** — 에러 메시지 끝까지 읽기 (대충 넘기지 말기)
+2. **Network 탭** — 요청/응답·상태코드·payload 확인 (fetch가 뭘 보냈나)
+3. **React DevTools (Components)** — props·state 들여다보기
+4. **React DevTools (Profiler)** — 리렌더 측정 (왜 다시 그려지나)
+5. **React Query DevTools** — 캐시·쿼리·mutation 상태
+6. **이분 탐색** — 범위 반씩 좁히기 (어디서 터지나)
+7. **console.log / breakpoint 전략** — 어디에 찍나
+8. **"최근 바뀐 것부터 의심"** — git diff로 범위 좁히기
+9. **에러 메시지 역추적** — "A인데 B 왔다" 읽는 법
+10. **타입 에러 디버깅** — hover로 추론 확인
+
+→ 돌면서 반복. 실제 코드에서 한 번씩 써보면 손에 붙음.
+
+---
+
+## 📒 실습 로그 (점진적 누적)
+
+- **2026-11-03 · #10 타입에러 읽기(hover)** — route.ts에서 글자 지워 빨간 밑줄 → hover로 메시지 읽기 체험. 오늘 타이핑 버그(이름 `CreateInputPurchase`·괄호 `{{}}`·`?`)가 전부 squiggle로 잡히는 것 확인. 교훈: **채점 전 "빨간 밑줄 hover"로 셀프 채점**
+- **2026-11-03 · #7 console.log 사용법** — 전용 노트 작성([[40-console-log-debugging]]). 핵심: 라벨 붙이기 / `{변수}` shorthand / ⭐**서버(route·service)=터미널 · 클라(usePurchase·page)=브라우저 콘솔** / 흐름추적 `console.log('① ', 값)` / 커밋 전 삭제
+- **2026-11-04 · #2 Network 탭 왕복 + console.log 계측** — route.ts(`api/purchases`)에 받·확·넘·결 4단계 로그 **실제 삽입**(📥받 payload / 🚫확 400 / 📤결 201). ⭐"**서버=터미널 / 브라우저=Network 탭**" 양쪽 대조 설계 이해(터미널 📥받 = Network **Payload**, 📤결 = **Response**). Payload **5칸**(product_id·name·quantity·price_krw·price_usd) = `CreatePurchaseInput`과 정확히 일치함을 코드로 확인. ⚠️라이브 클릭 확인은 과제로 남김. 교훈: **"코드로 그린 왕복 ↔ 실제 도는 왕복"을 눈으로 대조**
+- **2026-11-06 · #7 console.log로 await 버그 before/after 재현·증명 ⭐독립디버깅 1승** — 증상(5칸 다 보냈는데 무조건 400)에서 **스스로 가설("받는 길 범인")→재현(await 일부러 뺌)→관찰(console.log)→증명**. `const body = request.json()`(await X) 시 터미널에 `📥 받은 body: Promise { <pending> }` **눈으로 확인** → `body.product_id`=undefined → 무조건 400. await 복구 후 **실제 주문 버튼으로** 성공(키링 블루 ₩15,500) → Network **Response 탭에서 12칸 완전체** 확인([[42-network-payload-response-input-output-type]] 실물 검증: id·payment_id·status:'pending'·created_at·total_price = 서버/DB가 채운 칸). 부수 습득: **상태코드로 범위 좁히기(400=service 안 감)** / **위치로그 vs 값로그** / **"안 찍힘=실행 안 됨"** / **터미널 옛날에러(스크롤백) 착각** / **`in 200ms`=시간≠상태코드** / **`as`로 타입단언 시 빨간밑줄로 await 누락 잡힘** / **curl로 버튼 없이 route 직접 테스트**. 교훈: **"그럴 것 같다"가 아니라 "내 눈으로 봤다"**
+
+<!-- 아래에 매일 1개씩 누적 -->
