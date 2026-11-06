@@ -12,8 +12,10 @@ export async function createPurchase(
   input: CreatePurchaseInput
 ): Promise<Purchase> {
   const supabase = await createClient()
+  //  createClient가 async 함수
 
   const paymentId = crypto.randomUUID()
+  // 세상에 하나뿐인 랜던 ID 만들어줘
 
   const { data, error } = await supabase
     .from('purchases')
