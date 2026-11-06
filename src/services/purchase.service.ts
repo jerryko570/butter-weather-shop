@@ -28,7 +28,7 @@ export async function createPurchase(
       price_krw: input.price_krw,
       price_usd: input.price_usd,
       total_price: input.price_krw,
-      status: 'pending',
+      status: 'pending', // 직접 고정시킴
     })
     .select()
     .single()
