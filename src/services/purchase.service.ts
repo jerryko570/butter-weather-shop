@@ -16,12 +16,13 @@ export async function createPurchase(
 
   const paymentId = crypto.randomUUID()
   // 세상에 하나뿐인 랜던 ID 만들어줘
+  // 실행하는 순간 생성 (서버생성)
 
   const { data, error } = await supabase
     .from('purchases')
     .insert({
       payment_id: paymentId,
-      product_id: input.product_id,
+      product_id: input.product_id, // 클라가 보냄
       product_name: input.product_name,
       quantity: input.quantity,
       price_krw: input.price_krw,
