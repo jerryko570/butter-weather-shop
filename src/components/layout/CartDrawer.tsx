@@ -157,7 +157,8 @@ export function CartDrawer() {
                 {formatKRW(totalKrw)}
               </Text>
             </div>
-            {/* TODO: 체크아웃 페이지 연결 (지금은 미배선) */}
+            {/* TODO: 체크아웃(B) 연결 예정 — orders + order_items 합구매 경로.
+                2026-11-07 도구 불 켜보기로 usePurchase 단일경로 임시 배선했다 원복(테스트용). */}
             <button
               type="button"
               className="w-full cursor-pointer bg-gray-900 py-3.5 text-[12px] tracking-widest text-white uppercase transition-colors hover:bg-gray-800"

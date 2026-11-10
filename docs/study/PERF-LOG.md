@@ -27,5 +27,6 @@
 
 ## 📒 실습 로그 (점진적 누적)
 
-<!-- 2026-11-07 예정: #2 Network Timing 성능 입문 — Payload/Response 옆 Timing 탭으로 "이 요청 몇 ms?" 측정. 디버깅 Network 탭이 성능 도구로 확장. -->
+- **2026-11-07 · #2 Network Timing — 성능 측정 입문 (⭐측정 먼저)** — 오늘 디버깅에서 쓴 Network 탭의 **Payload/Response 옆 `Timing` 탭**으로 `/products` 상품 요청을 **실제 측정**. 같은 요청·새 렌즈: **Waiting(TTFB=서버 생각시간, DB쿼리 포함)** vs **Content Download(받는 시간)** 구분. 핵심 전환: **느낌("느린 듯") → 숫자("몇 ms, 그중 Waiting 몇")**. = 제1원칙 "측정 먼저, 추측 금지"의 첫 실측. 나중에 DB쿼리 최적화(#7) 때 **고치기 전 숫자 ↔ 고친 후 숫자** 비교가 성능의 본 사이클. 📌연결: 디버깅 Network 탭이 **성능 도구로 확장**된 지점. (리렌더 측정 #3=Profiler는 Next16+React19 궁합으로 보류 → Timing이 지금 딱.) 📌담아둠(안 고침): CartDrawer가 `useCart()`로 스토어 **전체 구독** → 나중 Zustand 셀렉터 패턴 자리. 체감 0이라 측정 증거 나올 때 손댐.
+
 <!-- 아래에 매일 1개씩 누적 -->
