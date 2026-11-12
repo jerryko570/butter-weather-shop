@@ -3,17 +3,19 @@ import type { CreatePurchaseInput, Purchase } from '@/types/purchase'
 
 async function postPurchase(input: CreatePurchaseInput): Promise<Purchase> {
   const res = await fetch('/api/purchases', {
+    // 네트워크로 서버에 fetch 요청
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify(input), // 객체 -> 문자열
   })
 
+  // 응답 받아 처리
   if (!res.ok) {
     const { error } = await res.json()
     throw new Error(error ?? '주문에 실패했습니다.')
   }
 
-  return res.json() // 서버가 보낸 13칸을 문자열에서 객체로 꺼냄 (받기는 맞는데, 완성은 서버)
+  return res.json()
 }
 
 export const usePurchase = () => {

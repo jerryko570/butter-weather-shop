@@ -1,7 +1,7 @@
 import { useCartStore } from '@/store/cartStore'
 
 export function useCart() {
-  const store = useCartStore()
+  const store = useCartStore() // 셀렉터 없이 store 통째로 구독
 
   // store: 값+함수 다 들어있음
   return {

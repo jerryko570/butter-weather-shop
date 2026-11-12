@@ -30,6 +30,7 @@ export async function createPurchase(
       total_price: input.price_krw,
       status: 'pending', // 직접 고정시킴
     })
+
     .select()
     .single()
 

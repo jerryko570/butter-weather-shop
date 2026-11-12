@@ -4,8 +4,6 @@ import type { CreatePurchaseInput } from '@/types/purchase'
 
 // next.js가 호출 해야되서 export 사용함
 export async function POST(request: Request) {
-  //                               -------- 웹표준 내장 타입
-
   try {
     const body = (await request.json()) as CreatePurchaseInput
 
@@ -21,7 +19,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const purchase = await createPurchase(body)
+    const purchase = await createPurchase(body) // service API 호출
 
     return NextResponse.json(purchase, { status: 201 })
   } catch (error) {
