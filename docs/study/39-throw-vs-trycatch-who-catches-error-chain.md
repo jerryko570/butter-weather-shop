@@ -46,6 +46,29 @@ try {
 
 ---
 
+## 2.5 ⭐ throw 메시지 — `error ?? fallback` vs 고정 메시지 (2026-11-12)
+
+> `??`는 **"대체할 값(error)이 존재할 때"**만 쓴다. error 변수가 없으면 그냥 고정 메시지.
+
+```ts
+// ① error 변수 "있음" → error ?? fallback
+const { error } = await res.json()              // 서버가 준 에러 메시지
+throw new Error(error ?? '주문에 실패했습니다.')  // 서버 메시지 있으면 그거, 없으면 기본
+
+// ② error 변수 "없음" → 고정 메시지
+const { data: { user } } = await supabase.auth.getUser()  // user만 꺼냄 (error 안 꺼냄)
+if (!user) throw new Error('로그인 필요')          // 넣을 error 없음 → 고정
+```
+
+- **`error ?? '기본'`** = "서버가 준 메시지(error)가 **있으면** 그거, **없으면(null/undefined)** 기본." → 보여줄 값이 있을 때.
+- **`throw new Error('로그인 필요')`** = error 변수가 **아예 없고**, "user 없음"이라는 **조건**만 확인 → 고정 메시지.
+- 왜 user엔 `??`를 못 쓰나: `const { data: { user } }`로 **user만** 꺼내서 `error` 변수가 없음. (꺼냈으면 쓸 수 있지만, "로그인 안 함"은 error가 아니라 조건이라 고정이 명확)
+
+> 비유: `error ?? '기본'`="상대가 쪽지(error) 줬으면 읽고, 안 줬으면 기본말" / `if(!user) '...'`="쪽지고 뭐고 없음. 조건 보고 바로 말."
+> **핵심: `??`는 "앞 값이 있을 때 그걸 우선"이라, 앞에 넣을 값(error)이 없으면 못 씀.**
+
+---
+
 ## 3. ⭐⭐ 전체 에러 처리 체인
 
 ```

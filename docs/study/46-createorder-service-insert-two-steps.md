@@ -104,6 +104,34 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
 ---
 
+## 4.5 ⭐⭐ 입력 타입(Omit) ≠ insert(저장) — 다른 곳! (2026-11-12)
+
+> 흔한 혼동: "CreateOrderInput에서 user_id를 **Omit**했으니 → insert에서도 **빼야** 하나?" → **❌ 아니다!**
+
+```
+CreateOrderInput (입력 타입) = 손님이 "보내는" 것    → user_id 뺌(Omit) ✅ (손님 안 보냄)
+insert (DB에 저장)          = DB에 "저장하는" 것    → user_id 넣음 ✅ (DB에 필요!)
+```
+
+**두 곳은 완전히 다르다:**
+- **입력 타입** = 손님이 **보내는** 목록 (작다)
+- **insert** = DB에 **저장하는** 것 = **손님 것 + 서버가 채운 것 합침** (크다)
+
+**왜 insert엔 user_id가 필요?** → DB `orders.user_id` 칸에 "누가 주문했나" 기록해야. 빼면 주인 없는 주문.
+→ 손님이 안 보내니까(Omit) → **서버가 `user.id`로 채워서** insert. (`input.user_id` ❌ 없음 / `user.id` ✅ 서버 변수)
+
+**비유:** 신청서(input)엔 계좌번호 칸 없어(손님 모름) → 근데 은행 장부(DB)엔 적어야 함 → 은행(서버)이 채워 기록.
+
+```
+CreateOrderInput (작다, 손님칸)  →  insert(손님+서버 합침, 크다)  →  Order(완성본)
+(user_id 없음)                     (user_id: user.id 넣음)           (user_id 채워짐)
+```
+
+> **한 줄: "보내는 것(input) ≠ 저장하는 것(insert)." 입력에선 빼도(Omit), DB엔 넣는다(서버가 채워서).**
+> insert = **손님 칸 + 서버 칸 합치는 곳** ([[47-why-input-types-exist-blank-form]] 입력≠출력의 service 버전).
+
+---
+
 ## 5. ⚠️ 남은 구멍 (나중에)
 - 표지는 들어갔는데 줄 insert 실패 → **미아 주문**. 진짜는 **트랜잭션(rpc)**으로 묶어야. 로드맵 "정합성" 단계.
 - 총액을 손님 단가로 계산 중 → 진짜 안전은 `product_id`로 **products에서 실제가 조회**. (보안, 나중)
