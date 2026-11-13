@@ -26,12 +26,12 @@ export async function createOrder(input: CreateInputOrder): Promise<Order> {
       currency: input.currency,
       shipping_info: input.shipping_info,
     })
-
     .select()
     .single()
 
   if (orderError) throw orderError
 
+  // 서비스 map : orders.id(PK)와 order_items(FK) 잇는 것
   const rows = input.items.map((item) => ({ order_id: order.id, ...item }))
 
   const { error: itemsError } = await supabase.from('order_items').insert(rows)

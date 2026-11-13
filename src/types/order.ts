@@ -31,6 +31,7 @@ export type CreateInputOrder = Omit<
   | 'user_id'
   | 'status'
   | 'payment_method'
+  | 'payment_id'
   | 'total_krw'
   | 'total_usd'
   | 'created_at'

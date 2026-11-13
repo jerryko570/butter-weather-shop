@@ -11,8 +11,11 @@ import Image from 'next/image'
 import { useCart } from '@/hooks/useCart'
 import { formatKRW } from '@/lib/utils/formatPrice'
 import Text from '@/components/ui/Text/Text'
+import { useCreateOrder } from '@/hooks/useCreateOrder'
 
 export function CartDrawer() {
+  const createOrder = useCreateOrder()
+
   const {
     items,
     isOpen,
@@ -23,6 +26,19 @@ export function CartDrawer() {
     totalKrw,
     totalCount,
   } = useCart()
+
+  const handleOrder = () => {
+    createOrder.mutate({
+      currency: 'KRW',
+      shipping_info: null,
+      items: items.map((item) => ({
+        product_id: item.id,
+        product_name: item.name,
+        quantity: item.quantity,
+        price_at_purchase: item.price_krw,
+      })),
+    })
+  }
 
   return (
     <>
@@ -161,6 +177,7 @@ export function CartDrawer() {
                 2026-11-07 도구 불 켜보기로 usePurchase 단일경로 임시 배선했다 원복(테스트용). */}
             <button
               type="button"
+              onClick={handleOrder}
               className="w-full cursor-pointer bg-gray-900 py-3.5 text-[12px] tracking-widest text-white uppercase transition-colors hover:bg-gray-800"
             >
               주문하기
