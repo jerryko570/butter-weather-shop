@@ -15,9 +15,12 @@ export async function POST(request: Request) {
     }
 
     const order = await createOrder(body)
+    console.log('🤔 네트워크 성공해서 응답 받았나염', order)
     return NextResponse.json(order, { status: 201 })
   } catch (error) {
     console.error('Order creation failed:', error) // 서버 터미널 (Log)
-    return NextResponse.json({ error: '크리티컬 이슈' }, { status: 500 }) // 브라우저
+    const message = error instanceof Error ? error.message : '주문 처리 중 오류'
+    // error가 Error면, error.message이고 아니면 기본 메시지 (안전하게 .message를 꺼내는 타입 가이드)
+    return NextResponse.json({ error: message }, { status: 500 }) // 브라우저
   }
 }

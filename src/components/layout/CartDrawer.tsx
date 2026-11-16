@@ -12,6 +12,7 @@ import { useCart } from '@/hooks/useCart'
 import { formatKRW } from '@/lib/utils/formatPrice'
 import Text from '@/components/ui/Text/Text'
 import { useCreateOrder } from '@/hooks/useCreateOrder'
+import { CreateInputOrder } from '@/types/order'
 
 export function CartDrawer() {
   const createOrder = useCreateOrder()
@@ -28,7 +29,7 @@ export function CartDrawer() {
   } = useCart()
 
   const handleOrder = () => {
-    createOrder.mutate({
+    const payload: CreateInputOrder = {
       currency: 'KRW',
       shipping_info: null,
       items: items.map((item) => ({
@@ -37,7 +38,8 @@ export function CartDrawer() {
         quantity: item.quantity,
         price_at_purchase: item.price_krw,
       })),
-    })
+    }
+    createOrder.mutate(payload)
   }
 
   return (
@@ -158,7 +160,7 @@ export function CartDrawer() {
           </ul>
         )}
 
-        {/* 푸터 — 합계 + 결제 (결제 페이지는 다음 단계) */}
+        {/* 푸터 — 합계 + 결제 */}
         {items.length > 0 && (
           <div className="border-t border-gray-200 px-6 py-5">
             <div className="mb-4 flex items-baseline justify-between">
@@ -173,8 +175,7 @@ export function CartDrawer() {
                 {formatKRW(totalKrw)}
               </Text>
             </div>
-            {/* TODO: 체크아웃(B) 연결 예정 — orders + order_items 합구매 경로.
-                2026-11-07 도구 불 켜보기로 usePurchase 단일경로 임시 배선했다 원복(테스트용). */}
+
             <button
               type="button"
               onClick={handleOrder}
@@ -182,6 +183,13 @@ export function CartDrawer() {
             >
               주문하기
             </button>
+
+            {createOrder.error && (
+              <Text as="p" className="mt-2 text-[12px] text-red-500">
+                {createOrder.error.message}
+              </Text>
+            )}
+
             {/* 장바구니 전체 비우기 — clearCart() 호출 */}
             <button
               type="button"

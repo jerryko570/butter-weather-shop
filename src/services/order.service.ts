@@ -9,7 +9,7 @@ export async function createOrder(input: CreateInputOrder): Promise<Order> {
   const {
     data: { user }, // getUser() 함수 리턴 결과 값이고 KEY
   } = await supabase.auth.getUser() // 로그인 한 사람 누구?
-  if (!user) throw new Error('로그인 필요')
+  if (!user) throw new Error('로그인이 필요합니다.')
 
   const total_krw = input.items.reduce(
     (sum, item) => sum + item.price_at_purchase * item.quantity,
@@ -28,6 +28,8 @@ export async function createOrder(input: CreateInputOrder): Promise<Order> {
     })
     .select()
     .single()
+
+  console.log('supabase에서 데이터 데리고 왔어요', order)
 
   if (orderError) throw orderError
 
