@@ -12,22 +12,25 @@ export async function createPurchase(
   input: CreatePurchaseInput
 ): Promise<Purchase> {
   const supabase = await createClient()
+  //  createClient가 async 함수
 
-  // 결제 고유번호 생성 (충돌 없는 랜덤 ID). PortOne의 paymentId로 그대로 사용한다.
   const paymentId = crypto.randomUUID()
+  // 세상에 하나뿐인 랜던 ID 만들어줘
+  // 실행하는 순간 생성 (서버생성)
 
   const { data, error } = await supabase
     .from('purchases')
     .insert({
       payment_id: paymentId,
-      product_id: input.product_id,
+      product_id: input.product_id, // 클라가 보냄
       product_name: input.product_name,
       quantity: input.quantity,
       price_krw: input.price_krw,
       price_usd: input.price_usd,
       total_price: input.price_krw,
-      status: 'pending',
+      status: 'pending', // 직접 고정시킴
     })
+
     .select()
     .single()
 
