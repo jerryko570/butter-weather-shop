@@ -114,6 +114,46 @@
 
 ---
 
+## 💼 취업 증거 트랙 (2026-12-01 신설 · 4~6주)
+
+> 목표: 이력서 문장 **"AI와 함께 분석하되, 측정과 검증으로 결론 낸다"**를 버터웨더 안의 **실제 사례 3개 이상**으로 증명하고 GitHub(PR + 카드)에 남긴다.
+> 기록: 트러블슈팅 → `DEBUG-LOG.md` · 성능 → `PERF-LOG.md` · 지표 → `GROWTH.md`
+
+### 원칙: 버그를 "만들지" 말고 "찾아서 증명"한다
+- 일부러 심은 버그는 면접에서 2~3번 꼬리질문이 들어오면 무너진다. **이미 코드에 있는 진짜 문제**를 재현 → 증거 → 수정 → 재측정하면 그 자체가 정직한 개선 사례다.
+- 아래 후보는 2026-12-01에 **실제 코드를 읽고 찾은 것**이다. 단, 전부 **가설**이다. 재현되기 전까지 결론 내지 않고, 재현이 안 되면 "재현 안 됨"도 기록한다.
+- 매 사례마다: ①재현 ②가설(내 것 / AI 것 구분) ③증거(console·Network·Profiler·DB) ④원인 한 문장 ⑤수정 ⑥before→after ⑦카드 기록 + **PR 1개**
+
+### 🔎 들쑤셔볼 곳 (실제 코드 기준 · 우선순위 순)
+
+| # | 의심 지점 | 파일 | 왜 의심하나 | 재현 방법 | 면접 가치 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 💰 **주문 금액을 클라이언트가 정함** | `CartDrawer.tsx` → `order.service.ts` | `price_at_purchase: item.price_krw`가 **localStorage 장바구니 값**에서 오고, 서버는 그 값으로 `total_krw`를 계산한다. 서버를 거치는 이유가 "돈 계산"인데 정작 가격은 브라우저를 믿고 있음 | DevTools → Application → localStorage `butter-weather-cart`의 `price_krw`를 1로 수정 → 주문 → Supabase `orders.total_krw` 확인 | ⭐⭐⭐ 보안·서버 검증. "서버를 거쳐도 입력을 믿으면 소용없다" |
+| 2 | 🖱️ **주문 버튼 연타** | `CartDrawer.tsx` | 주문 버튼에 `disabled`/`isPending`이 없고, `payment_id`는 요청마다 새 UUID라 DB에서도 안 막힐 수 있음 | Network → Slow 3G → 주문하기 연타 → 요청 수 + `orders` 행 수 확인 | ⭐⭐⭐ 이력서의 "중복 결제 방지" 직접 검증. 프론트 잠금 + 서버 방어 |
+| 3 | 🧩 **미아 주문** | `order.service.ts` | `orders` insert 후 `order_items` insert가 따로 실행됨. 두 번째가 실패하면 상품 없는 주문만 남음 (노트46) | 존재하지 않는 `product_id`로 주문 요청 → `orders`에 빈 주문이 남는지 확인 | ⭐⭐ 트랜잭션(rpc) 필요성. 정합성 |
+| 4 | 🔁 **CartButton 불필요한 리렌더** | `useCart.ts` | `useCartStore()`를 셀렉터 없이 store 전체 구독 → `isOpen`만 바뀌어도 다시 그려질 수 있음 (11-10 증거 일부 있음) | `console.count` + React Profiler, 시나리오: 서랍 열기→닫기→담기→+1→-1 | ⭐⭐ 측정 → 개선 → 재측정 수치 |
+| 5 | 💧 **persist 하이드레이션** | `cartStore.ts` | `persist`에 `skipHydration` 등 처리가 없음. 서버는 0개, 브라우저는 N개로 그릴 수 있음. `CartButton`이 로딩 중 `null`을 반환해서 증상이 가려졌을 수 있음 | 담기 → 새로고침 → 콘솔 `Hydration` 경고 확인 (로그인 상태에서) | ⭐⭐ SSR/CSR 개념을 실제 버그로 |
+| 6 | 🖼️ **이미지 성능** | `(shop)/page.tsx`, `products/page.tsx`, `[slug]/page.tsx` 등 7곳 | `next/image` 없이 `<img>`를 씀 → 크기 최적화·지연 로딩·CLS 대비 없음 | 상품 목록 Lighthouse → LCP·CLS 수치 | ⭐⭐ 디자이너 경험과 연결되는 체감 성능 |
+| 7 | ✍️ **리뷰 폼 검증·연타** | `ReviewForm.tsx` | 버튼 잠금 없음, 별점은 HTML `min/max`만 (직접 입력·요청 조작은 통과할 수 있음), DB 제약 여부 미확인 | 연타 / 별점 9 입력 / 빈 내용 제출 → `reviews` 테이블 확인 | ⭐ 프론트 검증 ≠ 서버·DB 검증 |
+| 8 | 🧹 **운영 코드에 디버깅 로그** | `route.ts`, `useCreateOrder.ts`, `order.service.ts` | `console.log` 3개가 남아 있음 (주문 객체를 서버 로그에 출력) | grep으로 확인 | (작은 정리. 사례보다는 커밋 위생) |
+
+> 추천 조합: **#1(보안) + #2(중복) + #4(성능)** = 서로 다른 축 3개. 시간이 남으면 #3, #5.
+
+> 📅 **하루 단위 일정(D1~D20), 매일 루틴, 일지·카드 형식** → [TROUBLESHOOTING-DAILY.md]
+
+### 미션 순서 (순서만 지키면 일정은 밀려도 OK)
+1. **1주 — 성능 측정 (#4):** before 표 → 셀렉터 개선 → after 표 → `PERF-LOG`. GROWTH 주문하기 칸 "성능: 미측정" 채우기
+2. **2~3주 — 트러블슈팅 2건 (#1, #2 우선):** 재현 → 카드 → PR
+3. **4주 — 낙관적 업데이트:** 어드민 상품 공개/비공개 토글(`['admin','products']` 캐시). **실패 경로(Offline) 롤백까지 직접 확인.** 결제·주문에는 쓰지 않는 이유 한 문단
+4. **5주 — 카드 3~4개를 블로그 글로**
+5. **6주 — 이력서 bullet 교체 + 면접 1분 답변 연습**
+
+### GitHub 증거 남기는 법
+- 사례 하나 = **브랜치 하나 = PR 하나.** PR 본문에 증상 / 재현 / 원인 / 수정 / before→after (스크린샷·수치) 넣기
+- 카드(`DEBUG-LOG`·`PERF-LOG`)에 PR 링크 걸기 → 이력서에서 PR 링크로 바로 연결
+
+---
+
 ## ✅ 진행 체크 (업데이트하며 쓰기)
 
 - [x] Phase 0 — 토대: products 스키마·RLS·Supabase·cartStore(Zustand)·useCart·CartDrawer·디자인 토큰
@@ -124,3 +164,4 @@
 - [ ] Phase 5 — TypeScript 심화
 - [ ] Phase 6 — 테스트
 - [ ] Phase 7 — 배포·인프라 (Vercel → AWS)
+- [ ] 💼 취업 증거 트랙 — 성능 1건 · 트러블슈팅 2건 · 낙관적 업데이트 1건 (PR + 카드)
