@@ -19,6 +19,8 @@ case "$TYPE" in
   chore)    EMOJI="⚙️"; LABEL="Chore" ;;
   assets)   EMOJI="🖼️"; LABEL="Assets" ;;
   style)    EMOJI="🎨"; LABEL="Style" ;;
+  docs)     EMOJI="📝"; LABEL="Docs" ;;
+  troubleshoot) EMOJI="⚽️"; LABEL="Troubleshooting" ;;
   *)        EMOJI="📝"; LABEL="$TYPE" ;;
 esac
 
