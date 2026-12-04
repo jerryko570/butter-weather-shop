@@ -45,7 +45,7 @@ export interface OrderItem {
   product_id: string | null
   product_name: string
   quantity: number
-  price_at_purchase: number // 손님이 상품 가격을 보내야 함
+  price_at_purchase: number // 손님이 보내지만 서버가 DB 가격(products.price_krw)으로 덮어씀 (사례#1)
   created_at: string
 }
 
