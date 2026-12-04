@@ -15,7 +15,6 @@ export async function POST(request: Request) {
     }
 
     const order = await createOrder(body)
-    console.log('🤔 네트워크 성공해서 응답 받았나염', order)
     return NextResponse.json(order, { status: 201 })
   } catch (error) {
     console.error('Order creation failed:', error) // 서버 터미널 (Log)
