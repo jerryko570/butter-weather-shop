@@ -43,3 +43,47 @@
 - **2026-11-16 · 🏆 주문 세로완성 + 독립 디버깅 완주 + 에러 메시지 체인 구축** — 주문(order) 쓰기 왕복(type→service→route→hook→page)을 **첫 끝까지 완성**하고, 실패를 **혼자 추적해 첫 주문을 DB에 저장**. ⭐**독립 디버깅**: POST `/api/orders` **500** → (PostHog 'Failed to fetch' 노이즈는 무관이라 무시) → 터미널 `Order creation failed: Error: 로그인 필요` 줄에서 범인 발견 → 로그인(관리자 계정) 후 재시도 → **201 + Supabase `orders`·`order_items` 새 행**(합구매: 주문1 + 아이템2). 스택(`at createOrder service:12 → at POST route:17`)으로 **throw 경로**(service→route) 읽음. ⭐**에러 메시지 체인 구축**: 처음엔 화면에 고정 문구만 떠서 → **메시지가 2곳에서 뭉개짐** 발견(route catch가 '크리티컬 이슈'로 덮음 + hook이 '에러나염' 고정) → **4단계 다 통과**: ①service `throw new Error('로그인이 필요합니다')` → ②route `const message = error instanceof Error ? error.message : '기본'` + `json({ error: message })` → ③hook `const { error } = await res.json(); throw new Error(error ?? '...')` → ④page `{createOrder.error && <Text>{createOrder.error.message}</Text>}` → 손님 화면에 진짜 이유 표시. ⭐개념 다수: **`console.log` 위치=보내기 "전"**(mutate 위, 결과는 onSuccess) · **🤔로그 안 뜸=throw가 그 전에 터져 catch로 점프**(정상) · **catch는 "못 오는" 게 아니라 service throw가 위로 전파돼 route catch가 잡음**([[39-throw-vs-trycatch-who-catches-error-chain]]) · **`??` vs `&&`**(??=값대체"없으면", &&=조건렌더"있으면"→에러표시엔 &&) · **`error` 선언 순서**(`const { error } = res.json()` 먼저, 안 그럼 `error is not defined`) · **`instanceof Error`=타입가드**(catch의 error는 unknown) · **payload 타입 명시**(`const payload: CreateInputOrder`=변수로 빼면 `'KRW'`가 string으로 widening→명시로 좁힘) · **key `error`=route↔hook 약속 이름** · **`.message`=`new Error('글자')`의 글자** · **page 메시지는 "route 응답"에서 옴**(터진 에러마다 다름, 고정 아님). ⚠️PostHog 네트워크 에러=분석도구 무관(에러 출처부터 확인=범위 좁히기). 교훈: **"500→터미널 범인→로그인→성공" 혼자 완주 + 에러를 손님 화면까지 흐르게 직접 배선 = 디버깅·에러핸들링을 "구현"까지.**
 
 <!-- 아래에 매일 1개씩 누적 -->
+
+---
+
+## 💼 취업 증거 트랙 일지 (2026-12-03~) — [TROUBLESHOOTING-DAILY.md]
+
+- **2026-12-03 · D1 · 사례#1 주문 금액 클라이언트 신뢰 — 재현 ✅ (트러블슈팅 트랙 첫 사례)**
+  - **증상(가설):** 주문 총액을 서버가 아니라 손님 브라우저(localStorage)의 가격으로 계산하는 것 같다.
+  - **재현:** 상품 `misty-morning-keyring-mint`(진짜 가격 **₩1,000**)를 담음 → DevTools **Application → Local storage → `butter-weather-cart`** 에서 `"price_krw"`를 **1**로 수정 → 새로고침 → 장바구니 **₩1 × 8 = ₩8** 표시 → 주문하기
+  - **증거(로그 3지점, 직접 심음):**
+    - 🛒 출발 `page.tsx` (브라우저 콘솔): 담을 때는 DB 가격 그대로
+    - 📤 보냄 `useCreateOrder.ts` (브라우저 콘솔): `[보냄] 가격들: [6]` (단가 1 × 수량 6)
+    - 📮 응답 상태: **201** — 서버가 거절하지 않음
+    - 📥 받음: `total_krw: 6`, `status: 'pending'` → **6원짜리 주문이 DB에 저장**됨 (orders id `38533e35…`)
+  - **원인(한 문장, 잠정):** `CartDrawer`가 localStorage의 `price_krw`를 `price_at_purchase`로 보내고, `order.service`가 그 값을 **검증 없이 `reduce`로 총액 계산**한다. 서버를 거치는 이유가 "돈 계산"인데 정작 가격은 브라우저를 믿고 있음.
+  - **배운 것:** ⭐**로그 위치 = "보고 싶은 값이 생긴 직후 + 실패할 수 있는 코드보다 앞"** (보냄=fetch 앞, 상태=res 뒤, 받음=res.ok 뒤). `input`은 `fetch`가 만드는 게 아니라 `mutate(payload)`로 **이미 들고 들어온 것**. 장바구니 화면은 DB가 아니라 **localStorage를 보고 그린다.**
+  - **내일(D2):** 원인 확정 + 고치는 방법 설계 — 서버가 `product_id`로 `products.price_krw`를 직접 조회해서 계산. 터미널 `🎯 [서버]` 로그와 Supabase `orders` 행도 캡처해 증거 보강.
+  - **지표:** 재현은 혼자 실행(조작·주문·로그 읽기). 코치 개입 = 로그 위치·localStorage 찾는 법 안내 위주.
+
+- **2026-12-03 · 🐛 곁가지 버그: `body stream already read` — 원인 파악 + 수정 ✅**
+  - **증상:** 주문하기 → 화면에 빨간 에러 `Failed to execute 'json' on 'Response': body stream already read`. 그런데 콘솔에는 `📥 [받음] total_krw`가 찍힘 → **DB 저장은 성공**했는데 화면은 실패로 보임.
+  - **원인:** 로그를 넣으면서 `const data = await res.json()`으로 봉투를 한 번 연 뒤, 아래에서 `return res.json()`으로 **두 번째로 열려고 함.** Response body는 **한 번만** 읽을 수 있다.
+  - **해결:** `return res.json()` → **`return data`** (`src/hooks/useCreateOrder.ts`)
+  - **배운 것:** ⭐**봉투(`res`)는 한 번만 연다** → 꺼낸 알맹이를 변수에 담아 재사용. ⭐**"서버 성공 + 클라 실패" 엇갈림이 생길 수 있다** → 손님은 실패로 보고 다시 누름 = **중복 주문 위험**(사례#2와 연결).
+  - **남은 것:** 수정 후 다시 주문해서 에러가 사라졌는지 재검증.
+
+- **2026-12-04 · D2 · 사례#1 수정 + 재검증 ✅ — 🏆 트러블슈팅 첫 사례 완주**
+  - 수정 경로: ① `productIds` 바코드만 모으기 → ② `products`에서 `.select('id, price_krw').in('id', productIds)`로 진짜 가격 읽기 → ③ `verifiedItems`(줄마다 `find`로 상품 찾아 `price_at_purchase` 교체) → ④ `reduce`·`rows`를 `verifiedItems`로 연결
+  - 중간 함정: ③까지 하고 터미널에 `15500`이 찍혔는데 총액은 여전히 `8` → **바꿔 끼운 값을 아래 계산·저장에 연결하지 않았기 때문**. "값을 만드는 것 ≠ 그 값을 쓰는 것"
+  - After: 똑같이 1원 조작 → 받은 가격 `[1]` → 총액 **`201500`** (15,500 × 13) → Supabase `orders`에 수정 전 행 `8` / 수정 후 행 `201500`이 나란히
+  - 배운 것: ⭐`.in('id', 목록)` = 상품 줄마다 `id` 칸을 보고 목록에 있으면 가져옴(출석부) · `.select('칸, 칸')` = 칸 고르기 · `map`은 화살표 오른쪽에 뭘 돌려주느냐로 결과 모양이 갈림(값만 → 글자 배열 / 객체 → 객체 배열) · 여러 문장이면 `=> { … return }` · `return`은 함수를 그 자리에서 끝냄(조회 결과를 return했다가 주문 저장이 통째로 안 될 뻔)
+  - 증거: [`evidence/case01-order-price/`](evidence/case01-order-price/) (Before 6 · 중간 1 · After 2)
+
+### 🃏 트러블슈팅 카드 #1 — 주문 금액을 클라이언트 가격으로 계산하던 보안 구멍 (2026-12-03~04)
+
+- **증상:** 손님이 주문 전에 DevTools에서 localStorage(`butter-weather-cart`)의 `price_krw`를 1로 바꾸고 주문하면, 서버가 그대로 받아 **1원 기준 총액**으로 주문을 저장했다(₩26,000 상품도 ₩1). 응답은 `201`로 정상 처리.
+- **재현:** 상품 담기 → Application 탭에서 `price_krw: 1` → 새로고침 → 주문하기 → 브라우저 콘솔(📤보냄 / 📮상태 / 📥받음) + 서버 터미널(🎯받은 가격·계산한 총액) + Supabase `orders` 확인
+- **가설:** AI 코드 리뷰에서 "서버가 클라이언트 가격을 그대로 믿는다"는 의심 지점이 나옴 → **재현·증거·수정·재검증은 직접**
+- **확인:** 로그 3지점(page 출발 / hook 보냄 / service 도착)으로 가격이 브라우저 → 훅 → route → service → DB까지 **한 번도 검증 없이** 흐르는 것을 확인. 터미널에서 DB 진짜 가격 `26000` vs 받은 가격 `1`을 한 화면에 포착
+- **원인:** 주문 금액의 기준이 localStorage에 있는 가격이고, 서버는 그 가격이 진짜인지 확인하지 않고 총액을 계산한다. 그래서 손님이 localStorage에서 가격을 바꾸면 그 가격이 그대로 DB에 저장된다.
+- **해결:** `src/services/order.service.ts` — 믿을 수 있는 `product_id`로 `products.price_krw`를 다시 조회해 `price_at_purchase`를 덮어쓰고(`verifiedItems`), 총액 계산과 `order_items` 저장을 검증된 값으로 변경. 모양 검사(빈 장바구니)는 route, 내용 검사(진짜 가격)는 DB를 볼 수 있는 service로 역할 분리.
+- **결과:** 같은 1원 조작 → **수정 전 `total_krw: 8` → 수정 후 `201500`(15,500 × 13)**. 조작이 결과에 영향을 주지 않음.
+- **배운 것:** "서버를 거친다 ≠ 안전하다". 서버가 **입력을 믿으면** 소용없다. 돈·권한 같은 값은 클라이언트가 보낸 값이 아니라 **서버가 원본(DB)에서 다시 확인**한다. 다음엔 "이 값은 누가 정하나(누가 채우나)"부터 본다.
+- **지표:** 2일(재현 1 · 수정·재검증 1) · 코치(AI) 개입: 로그 위치·localStorage 위치 안내, `.in()` 설명, 빈칸 힌트 / 빈칸 채우기·재현·재검증은 직접 · 곁가지 버그 1건(`body stream already read`) 자력 이해
+- **남은 것 (다음 사례로):** `CreateInputOrderItem`에서 `price_at_purchase`를 Omit해 손님이 가격을 아예 안 보내게 하는 타입 정리 · 두 번의 insert를 트랜잭션(rpc)으로 묶기(사례#3 미아 주문)
