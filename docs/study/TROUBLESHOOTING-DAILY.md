@@ -44,7 +44,21 @@
 - 지표: 걸린 날 수 · 코치 개입 N회 · 막힘→회복 시간
 ```
 
-PR 규칙: **사례 하나 = 브랜치 하나 = PR 하나.** 브랜치 이름 예: `fix/order-price-server-verify`. PR 본문에 위 카드 내용과 before/after 스크린샷을 넣는다.
+PR 규칙: **사례 하나 = 브랜치 하나 = PR 하나.** PR 본문에 위 카드 내용과 before/after 스크린샷을 넣는다.
+
+### ⚽️ 트러블슈팅 컨벤션 (2026-12-04 신설)
+
+| 구분 | 규칙 | 예시 |
+| --- | --- | --- |
+| 브랜치 | `troubleshoot/<사례번호>-<요약>` | `troubleshoot/02-order-double-submit` |
+| 커밋 | 코드 수정 = `🐛Fix:` / 증거·카드·일지 = `⚽️Troubleshooting:` | `⚽️Troubleshooting: 사례#2 연타 재현 증거 + 카드` |
+| PR 제목 | `[⚽️Troubleshooting/#사례번호] <요약>` | `[⚽️Troubleshooting/#2] 주문 버튼 연타 시 중복 주문` |
+| PR 본문 | `.github/PULL_REQUEST_TEMPLATE/troubleshooting.md` 템플릿 | PR 만들 때 URL 끝에 `?template=troubleshooting.md` |
+| 라벨 | `⚽️Troubleshooting` | |
+| 증거 | `docs/study/evidence/caseNN-<요약>/` | `case01-order-price` |
+
+- `./pr.sh <이슈번호> <서브번호> "<제목>" troubleshoot "<설명>" "<체크>" "<ClickUp>"` → `[⚽️Troubleshooting/N]` 제목 + 라벨 자동
+- 사례#1은 이 컨벤션 전에 `fix/order-price-server-verify` 브랜치로 진행됨 (PR #36, 라벨만 소급 적용)
 
 ---
 
