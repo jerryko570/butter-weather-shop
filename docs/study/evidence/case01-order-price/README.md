@@ -103,6 +103,37 @@ const rows = verifiedItems.map((item) => ({ order_id: order.id, ...item }))
 | --- | --- |
 | ![after 터미널](after-01-terminal-received-1-total-201500.png) | ![after DB](after-02-supabase-orders-8-vs-201500.png) |
 
+## 🔁 재검증 (2026-12-08 · 4일 뒤)
+
+방어 로직 4줄(`map` → `.in` → `map`+`find` → `reduce`)을 한 줄씩 다시 해석하고 백지에서 다시 쳐본 뒤, **같은 1원 조작을 한 번 더** 해서 방어가 그대로 동작하는지 확인했다.
+
+| 조작된 장바구니: ₩1 × 13 = ₩13 | 터미널: 서버가 계산한 총액 `201500` → `POST /api/orders 201` |
+| --- | --- |
+| ![조작된 장바구니 13원](recheck-01-cart-tampered-1won-x13.png) | ![서버 총액 201500](recheck-02-terminal-total-201500-post-201.png) |
+
+| 확인한 곳 | 값 |
+| --- | --- |
+| 브라우저 장바구니 (localStorage 조작) | 13개 × 1원 = ₩13 |
+| DB `products.price_krw` (직접 조회) | 비 오는 날 우산 키링 - 블루 = 15,500원 |
+| 서버가 계산한 총액 (터미널) | 201,500 = 15,500 × 13 ✅ |
+
+**다시 치면서 실제로 틀렸던 곳** — 이해한 것과 손으로 치는 것은 다르다는 기록.
+
+| 틀린 코드 | 고친 코드 | 이유 |
+| --- | --- | --- |
+| `productIds.map(...)` | `input.items.map(...)` | map은 돌린 배열과 같은 모양을 만든다. 수량이 있는 주문 줄을 돌아야 한다. `productIds`는 DB에 물어볼 때 한 번 쓰는 메모지 |
+| `productIds.product_id` | `item.product_id` | 배열 전체가 아니라 지금 집은 한 줄 |
+| `if` · `return`을 `find( )` 안에 넣음 | `find`는 한 줄에서 열고 닫는다 | `find`는 "같아?"만 묻는다. 갈아끼우기는 그다음 줄 |
+| `p.price_krw` (3번 반복) | `product.price_krw` | `p`는 `find( )` 괄호 안에서만 산다 |
+| `{ ...product, ... }` | `{ ...item, ... }` | 손님 줄을 복사하고 가격만 바꾼다 |
+| `input.items.reduce(...)` | `verifiedItems.reduce(...)` | 고친 값을 만들어 놓고 원본으로 계산하면 방어가 무효 (12-04의 "총액이 그대로 8"과 같은 함정) |
+| 가격 × 가격 | 가격 × 수량 | — |
+
+- `.in('id', 명단)`은 명단에 없는 id를 **에러 없이 조용히 뺀다** (실제 DB로 확인: 2개 요청 → 1줄, `error: null`). 그래서 `if (!product) throw`가 필요하다. 형식이 틀린 값(`'Z'`)은 `22P02` 에러가 난다.
+- 가설 교정: "RLS가 없어서 뚫렸다"가 아니다. RLS는 **누가 어느 줄을** 건드리는지만 본다. 값이 맞는지는 서버 계산이 막는다. RLS는 API를 건너뛴 직접 insert(뒷문)를 막는 쪽 → 후속 항목.
+- 실행되는 연습장: [`practice-09-price-verify-drill.mjs`](../../practice/practice-09-price-verify-drill.mjs) (`총액: 32000`이 찍히면 성공)
+- 이번 재검증에서 Supabase `orders` · `order_items` 저장값은 아직 다시 확인하지 않았다 (터미널 로그까지만).
+
 ## 💡 배운 것
 
 - **"서버를 거친다 ≠ 안전하다."** 서버가 입력을 그대로 믿으면 소용없다. 돈·권한 같은 값은 클라이언트가 보낸 값이 아니라 **서버가 원본(DB)에서 다시 확인**한다.
@@ -122,6 +153,8 @@ const rows = verifiedItems.map((item) => ({ order_id: order.id, ...item }))
 - [ ] Supabase `order_items.price_at_purchase`도 진짜 가격으로 저장됐는지 확인
 - [ ] `CreateInputOrderItem`에서 `price_at_purchase`를 `Omit` → 손님이 가격을 아예 안 보내게 (누가 채우나: 손님 → 서버)
 - [ ] 두 번의 insert(`orders` → `order_items`)를 트랜잭션(rpc)으로 묶기 → 사례#3 미아 주문
+- [ ] `orders` · `order_items` 손님용 INSERT RLS 정책 확인 (API를 건너뛴 직접 insert가 막혀 있는지)
+- [ ] 수량 검증 (1 이상 정수) — 음수 수량이면 총액이 음수가 된다
 
 ---
 
@@ -139,6 +172,8 @@ const rows = verifiedItems.map((item) => ({ order_id: order.id, ...item }))
 | `mid-01-terminal-verified-15500-but-total-still-8.png` | 중간: `15500` 교체됐지만 총액 `8` |
 | `after-01-terminal-received-1-total-201500.png` | ⭐ 터미널: 받은 `[1]` → 총액 `201500` |
 | `after-02-supabase-orders-8-vs-201500.png` | ⭐ Supabase: `8` → `201500` |
+| `recheck-01-cart-tampered-1won-x13.png` | 재검증(12-08): 조작 후 장바구니 ₩1 × 13 |
+| `recheck-02-terminal-total-201500-post-201.png` | 재검증(12-08): 터미널 총액 `201500` · 201 |
 | `ref-schema-order-items-orders-fk.png` | 참고: `order_items` ↔ `orders` · `products` FK 관계 |
 
 </details>
