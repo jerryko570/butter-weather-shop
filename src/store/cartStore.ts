@@ -66,7 +66,10 @@ export const useCartStore = create<CartStore>()(
         ),
       totalCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
     }),
-    { name: 'butter-weather-cart' }
+    // skipHydration: true — 스토어가 만들어질 때 localStorage를 자동으로 읽어오지 않는다.
+    // 서버 첫 그림(빈 장바구니)과 브라우저 첫 그림을 맞추기 위해서다.
+    // 실제로 꺼내오는 시점은 CartDrawer의 useEffect → persist.rehydrate() (화면이 붙은 뒤)
+    { name: 'butter-weather-cart', skipHydration: true }
   )
 )
 
