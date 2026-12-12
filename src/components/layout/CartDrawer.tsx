@@ -7,8 +7,10 @@
  * · 담기·수량변경·삭제 모두 스토어 함수만 호출 → persist가 localStorage 자동 백업.
  */
 
+import { useEffect } from 'react'
 import Image from 'next/image'
 import { useCart } from '@/hooks/useCart'
+import { useCartStore } from '@/store/cartStore'
 import { formatKRW } from '@/lib/utils/formatPrice'
 import Text from '@/components/ui/Text/Text'
 import { useCreateOrder } from '@/hooks/useCreateOrder'
@@ -16,6 +18,13 @@ import { CreateInputOrder } from '@/types/order'
 
 export function CartDrawer() {
   const createOrder = useCreateOrder()
+
+  // 화면이 브라우저에 붙은 "뒤에" localStorage에서 장바구니를 꺼내온다.
+  // 첫 그림은 서버와 똑같이 빈 장바구니로 그려야 hydration mismatch가 안 난다.
+  // (cartStore의 skipHydration: true 와 한 쌍 — 하나만 있으면 장바구니가 안 불러와진다)
+  useEffect(() => {
+    useCartStore.persist.rehydrate()
+  }, [])
 
   const {
     items,
