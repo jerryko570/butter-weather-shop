@@ -75,7 +75,9 @@
   - 배운 것: ⭐`.in('id', 목록)` = 상품 줄마다 `id` 칸을 보고 목록에 있으면 가져옴(출석부) · `.select('칸, 칸')` = 칸 고르기 · `map`은 화살표 오른쪽에 뭘 돌려주느냐로 결과 모양이 갈림(값만 → 글자 배열 / 객체 → 객체 배열) · 여러 문장이면 `=> { … return }` · `return`은 함수를 그 자리에서 끝냄(조회 결과를 return했다가 주문 저장이 통째로 안 될 뻔)
   - 증거: [`evidence/case01-order-price/`](evidence/case01-order-price/) (Before 6 · 중간 1 · After 2)
 
-### 🃏 트러블슈팅 카드 #1 — 주문 금액을 클라이언트 가격으로 계산하던 보안 구멍 (2026-12-03~04)
+### ⚽️ 트러블슈팅 카드 #1 — 주문 금액을 클라이언트 가격으로 계산하던 보안 구멍 (2026-12-03~04)
+
+> 📄 **정식 사례 문서(스크린샷 포함):** [`evidence/case01-order-price/README.md`](evidence/case01-order-price/README.md) · 수정 PR #36 · 아래는 요약
 
 - **증상:** 손님이 주문 전에 DevTools에서 localStorage(`butter-weather-cart`)의 `price_krw`를 1로 바꾸고 주문하면, 서버가 그대로 받아 **1원 기준 총액**으로 주문을 저장했다(₩26,000 상품도 ₩1). 응답은 `201`로 정상 처리.
 - **재현:** 상품 담기 → Application 탭에서 `price_krw: 1` → 새로고침 → 주문하기 → 브라우저 콘솔(📤보냄 / 📮상태 / 📥받음) + 서버 터미널(🎯받은 가격·계산한 총액) + Supabase `orders` 확인
