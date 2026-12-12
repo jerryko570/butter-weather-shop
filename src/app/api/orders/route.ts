@@ -14,6 +14,14 @@ export async function POST(request: Request) {
       )
     }
 
+    const isWrongQuantity = body.items.some(
+      (item) => !Number.isInteger(item.quantity) || item.quantity < 1
+    )
+
+    if (isWrongQuantity) {
+      return NextResponse.json({ error: '수량 올바르지 않음' }, { status: 400 })
+    }
+
     const order = await createOrder(body)
     return NextResponse.json(order, { status: 201 })
   } catch (error) {
