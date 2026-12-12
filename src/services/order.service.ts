@@ -28,16 +28,23 @@ export async function createOrder(input: CreateInputOrder): Promise<Order> {
   // ② DB에서 진짜 가격 읽기 (select)
   const { data: products, error: productError } = await supabase
     .from('products')
-    .select('id, price_krw') // products의 id랑 price_krw 칸 꺼내라
+    .select('id, price_krw, name') // 가격·이름 모두 DB 값으로 쓰려고 name까지 꺼낸다
     .in('id', productIds) // 이 목록에 있는 것만 찾아줘
 
   if (productError) throw productError
 
-  // ③ 줄마다 진짜 가격으로 바꿔 끼우기
+  // ③ 줄마다 새 영수증 쓰기 (화이트리스트, 트러블슈팅 사례#10)
+  //    손님 값(...item)을 통째로 복사하지 않고, 저장할 칸만 직접 고른다.
+  //    사실(id·이름·가격)은 DB에서, 의도(수량)만 손님에게서 받는다.
   const verifiedItems = input.items.map((item) => {
     const product = products.find((p) => p.id === item.product_id)
     if (!product) throw new Error('판매안하는 제품있음')
-    return { ...item, price_at_purchase: product.price_krw }
+    return {
+      product_id: product.id, // 🗄️ DB
+      product_name: product.name, // 🗄️ DB
+      price_at_purchase: product.price_krw, // 🗄️ DB
+      quantity: item.quantity, // 🙋 손님
+    }
   })
 
   // 가격 총액 계산 (검증된 가격으로)
