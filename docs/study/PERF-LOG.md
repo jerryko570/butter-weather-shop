@@ -31,4 +31,20 @@
 
 - **2026-11-11 · ⚡ CartButton 불필요 리렌더 — 측정→원인→개선→재측정 완주 (셀렉터) + 아키텍처 선택** — ⭐**"측정 먼저" 사이클 처음 완주.** Profiler가 Next16+React19로 안 떠서 → **console.log 렌더카운터**로 측정(어제 디버깅 스킬 재활용). ①**측정(전):** 장바구니 **닫기(isOpen만 바뀜, totalCount 그대로)**에 🔴 CartButton 리렌더 = **낭비 증거**(눈으로). ②**원인:** `useCart`가 `const store = useCartStore()` **셀렉터 없이 store 전체 구독** → isOpen 바뀌어도 반응. ③**개선:** `useCartCount = () => useCartStore((s) => s.totalCount())` **셀렉터 훅** → totalCount만 구독. ④**재측정(후):** 닫기에 🔴 **안 뜸**(isOpen 무시) ✅ / 수량+1(totalCount 진짜 바뀜)엔 🔴 **뜸**(정당) — 둘 다 확인 = **"무조건 안 함이 아니라 필요할 때만."** ⭐**아키텍처 선택:** 직접 `useCartStore` 셀렉터(추상화 깨짐) vs **작은 셀렉터 훅**(`useCartCount`/`useCartOpen`을 useCart.ts에, CartButton은 `@/hooks/useCart`에서 가져옴=추상화 유지+성능) → **후자 선택**(본인이 "추상화 아쉽다" 감지→더 나은 길 골름, ⑦아키텍처 사고). 깊이 판 개념: **구독(지켜보기) vs 리렌더(소비)** — 구독 안 한 isOpen 바뀌면 리렌더 X. **셀렉터는 useCartStore만 받음**(useCart는 전체구독 고정). ⚠️함정 교훈: **console.log가 `if(!user) return null` "위"**라 비로그인(버튼 안 보임)에도 🔴 찍힘 → ⭐**"렌더(함수 실행) ≠ 화면에 보임"**(null 반환해도 함수는 돎=리렌더=측정됨) / **중복 export**(`useCartCount` 2번 정의=Build Error "multiple times") 에러메시지로 위치 짚어 해결 / 한 동작씩 **Cmd+K 격리**(새로고침·PostHog 노이즈 제거). 교훈: **측정→원인→개선→재측정 = "추측 금지, 증거로."** 구독 좁히기(셀렉터)가 렌더 성능의 핵심. ※실험 console.log·주석처리 복구함(커밋 클린).
 
+
+- **🔜 2026-12-13 예정 · #4 CartButton 리렌더 — 숫자로 다시 재고 PR까지 (취업 트랙 성능 1건)** — 11-11 사이클은 "🔴 뜸/안 뜸"만 있고 숫자가 없으며, 실험 코드를 되돌려서 `src/hooks/useCart.ts`는 아직 `useCartStore()` 전체 구독이다. 이번엔 **before 숫자 → 셀렉터 훅 → after 숫자 → PR + 카드**까지 간다.
+  1. `CartButton.tsx`의 `useCart()` 바로 아래(⚠️ `if (!user) return null` **위**)에 `console.count('🔴 CartButton 렌더')`
+  2. 로그인 + 장바구니 1개 상태에서 동작마다 `Cmd+K`로 콘솔 비우고 횟수 세기 (Strict Mode로 2배로 찍혀도 before/after 같은 조건이면 공정)
+  3. **먼저 예측 적기** (열기·닫기에 다시 그려질까? 이유 한 줄)
+
+  | # | 동작 | 바뀌는 것 | 다시 그려져야? | 예측 | before | after |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 1 | 장바구니 열기 | `isOpen` | ❌ | | | |
+  | 2 | 장바구니 닫기 | `isOpen` | ❌ | | | |
+  | 3 | 수량 +1 | `items` | ✅ | | | |
+  | 4 | 수량 −1 | `items` | ✅ | | | |
+
+  4. 개선: `useCart.ts`에 작은 셀렉터 훅(`useCartCount` 등) 추가 → CartButton이 그것만 구독 (11-11에 고른 "추상화 유지" 방식)
+  5. after 재측정 → 브랜치 `perf/04-cartbutton-selector` · PR · GROWTH 증거표 `___회 → ___회` 채우기
+
 <!-- 아래에 매일 1개씩 누적 -->

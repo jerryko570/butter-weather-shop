@@ -107,3 +107,63 @@ return data                                 // ③ 담은 data를 씀
 4. const 먼저 오는 이유 = 담아야 다음 줄(if·return)에서 씀.
 5. `async`는 함수 앞 꼬리표(= 없음) / `await`=응답 기다림. supabase=DB 통로.
 6. `{data,error}`=날것 응답(한쪽 값이면 다른 쪽 null). Supabase 자동 throw 안 해서 `if(error) throw` 직접.
+7. 체인 순서: `.from` → 행동(`select`/`insert`/`update`/`delete`) → 조건(`.in`/`.eq`). 칸 다 필요해도 `.select('*')`. `select`=열, `in`=행 (서로 대신 못 함). → 6번 섹션
+
+---
+
+## 6. ⭐ 체인 순서 규칙 — "무엇을 할지"가 먼저, 조건은 그 뒤 (2026-12-05 추가)
+
+> 출발: practice-08 `createOrder` 4번을 쓰다가 "`.in`만으로 줄을 추리면 되는데 `select`는 왜 해?"라는 질문에서.
+
+```ts
+const { data: products, error: productsError } = await supabase
+  .from('products')          // ① 어느 테이블?
+  .select('id, price_krw')   // ② 무엇을 할지(읽기) + 어떤 칸?  ← 열 자르기
+  .in('id', productIds)      // ③ 어떤 줄?                    ← 행 고르기
+```
+
+### 규칙
+- `.from('테이블')` 다음에는 **무엇을 할지**부터 정한다:
+  **읽기 `select` / 쓰기 `insert` / 수정 `update` / 삭제 `delete`**
+- `.in`·`.eq` 같은 **조건(필터)은 그 뒤에만** 붙일 수 있다.
+- 그래서 칸이 다 필요하더라도 `select`를 빼지 못한다 → **`.select('*')`** 라고 쓴다. (`*` = 모든 칸)
+
+### `select` vs `in` — 서로 대신할 수 없다
+
+| | 줄이는 방향 | 없으면? |
+| --- | --- | --- |
+| `.select('id, price_krw')` | **열(세로)** — 어떤 칸? | 설명·사진 주소까지 모든 칸이 딸려옴 |
+| `.in('id', productIds)` | **행(가로)** — 어떤 상품? | 진열대 상품 전부(16개)가 옴 |
+
+### `.in('id', productIds)` 읽는 법
+- `'id'` (따옴표) = **DB 열 이름** → "id 열을 보고 판단해"
+- `productIds` (따옴표 X) = **내 변수** → 찾을 값 목록 `['0e7c...', '4edb...']`
+- 뜻: **"id 열의 값이 이 목록 안에 있는 행만"** = DB 버전 `filter`
+  ```ts
+  products.filter((p) => productIds.includes(p.id))  // JS로 쓰면 같은 일
+  ```
+- `productIds`의 값은 원래 `products.id`에서 온 것: 담기 버튼에서 `product_id: product.id`로 복사 → 장바구니 → `input.items` → 3번 `map`. 그래서 꼭 맞아떨어진다.
+
+### 🔑 PK ↔ FK로 보면 한 번에 풀린다 (본인이 스스로 정리 ⭐)
+
+```
+products.id  (PK, 상품 본인 번호)
+     ▲
+     │ 가리킴 (Supabase 스키마 시각화의 초록 선)
+     │
+order_items.product_id  (FK, "저 상품의 id")
+```
+
+- **PK** = 행마다 고유한 번호 / **FK** = 다른 테이블에서 그 PK를 가리키는 칸
+- FK 값은 **반드시 PK 열 안에 있는 값** → 그래서 `.in`으로 찾으면 맞는 행이 나온다
+- 코드에 대입:
+  ```ts
+  const productIds = input.items.map((item) => item.product_id)  // FK 값들을 모음
+  .in('id', productIds)                                          // 그 FK 값으로 PK 행을 찾음
+  ```
+  > **"FK 값 목록을 들고 가서 → PK 열에서 해당 행을 찾는다."**
+- 주의: 지금 `input.items`는 **아직 `order_items`에 저장 전**(손님이 들고 온 신청서). 그래도 같은 FK 칸에 들어갈 값이라 관계는 같다. 9번 저장 때 DB가 "이 FK가 진짜 PK에 있나?"를 다시 확인하고, 없으면 거절한다(FK 제약).
+
+### 한 줄
+> **`select` = "읽을래 + 어떤 칸?" / `in` = "어떤 줄?"** — 행동이 먼저, 조건은 뒤.
+> **`.in('id', productIds)` = FK 값 목록으로 PK 행 찾기.**
