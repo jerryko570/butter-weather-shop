@@ -1409,4 +1409,27 @@ with check ( (auth.jwt() ->> 'email') = 'ADMIN_EMAIL_HERE' );
 - 어드민은 절대 부풀리지 말 것 — v1은 상품 CRUD + 이미지 업로드만. (대시보드·통계·일괄업로드·권한관리 금지)
 - RLS는 대충 넘기지 말 것. 쓰기는 반드시 관리자 이메일로 제한.
 - 가격은 원 단위 정수로 다룬다.
-- 커밋 컨벤션: ✨ Feature / ♻️ Refactor / 🐛 Fix / 🎨 Style / 📝 Docs / ⚙️ Chore
+- 커밋 컨벤션: ✨ Feature / ♻️ Refactor / 🐛 Fix / 🎨 Style / 📝 Docs / ⚙️ Chore / ⚽️ Troubleshooting
+- 트러블슈팅 사례: 브랜치 `troubleshoot/<번호>-<요약>` · PR 제목 `[⚽️Troubleshooting/#번호] <요약>` · 라벨 `⚽️Troubleshooting` · PR 본문은 `.github/PULL_REQUEST_TEMPLATE/troubleshooting.md` · 증거는 `docs/study/evidence/caseNN-<요약>/`
+
+## 멀티에이전트 협업 (Claude Code + Codex)
+
+이 프로젝트는 항상 Claude Code와 Codex를 함께 쓴다. `AGENTS.md`는 이 파일의 심볼릭 링크라 두 에이전트가 같은 규칙을 읽는다.
+
+**모든 작업 시작 전:** 이 작업을 둘이 어떻게 나누는 게 가장 효과적인지 먼저 짧게 제안하고 시작한다. (작업이 작아서 나눌 가치가 없으면 "한쪽 단독"이라고 명시)
+
+기본 분담 (작업마다 더 나은 나눔이 있으면 그걸 우선):
+
+| 역할 | 기본 담당 |
+| --- | --- |
+| 계획·범위 정리, 설계(데이터 흐름·스키마·RLS), 학습 설명 | Claude |
+| 범위가 명확한 구현 (훅·컴포넌트·Route Handler 등) | Codex 또는 Claude — 서로 다른 파일/기능 단위로 나눔 |
+| 교차 리뷰 (만든 쪽이 아닌 다른 쪽이 리뷰) | 구현하지 않은 쪽 |
+| 결제·RLS·주문 등 돈/보안 관련 | 반드시 양쪽 모두 확인 |
+
+규칙:
+
+- **같은 파일을 동시에 고치지 않는다.** 파일·기능 단위로 경계를 나눈다.
+- 한쪽이 만든 코드는 다른 쪽이 리뷰한다 (Codex: `codex exec review` / Claude: `/code-review`).
+- Claude가 Codex에 일을 맡길 땐 `codex exec "<범위가 좁은 지시>"`로 위임하고, 결과를 확인한 뒤 사용자에게 보고한다.
+- 각자 무엇을 했는지 작업 끝에 한 줄씩 정리한다.
