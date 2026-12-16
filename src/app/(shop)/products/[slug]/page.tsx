@@ -12,8 +12,9 @@ import Text from '@/components/ui/Text/Text'
 import { useT } from '@/hooks/useT'
 import { localizedName, localizedDescription } from '@/lib/i18n/dictionary'
 import { trackEvent } from '@/lib/utils/analytics'
+import { QnaSection } from '@/components/qna/QnaSection'
 
-type Tab = 'detail' | 'shipping'
+type Tab = 'detail' | 'shipping' | 'qna'
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -288,6 +289,7 @@ export default function ProductDetailPage() {
             [
               { key: 'detail', label: 'Detail' },
               { key: 'shipping', label: 'Shipping & Returns' },
+              { key: 'qna', label: 'Q&A' },
             ] as { key: Tab; label: string }[]
           ).map((tab) => (
             <button
@@ -336,7 +338,6 @@ export default function ProductDetailPage() {
               )}
             </>
           )}
-
           {activeTab === 'shipping' && (
             <div className="space-y-8">
               <ShippingBlock
@@ -361,6 +362,7 @@ export default function ProductDetailPage() {
               </Text>
             </div>
           )}
+          {activeTab === 'qna' && <QnaSection productId={product.id} />}
         </div>
       </div>
 
