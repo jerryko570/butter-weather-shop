@@ -1,54 +1,53 @@
 ```ts
-export interface Review {
-  id: string
-  product_id: string
-  user_id: string | null
-  rating: number
-  content: string
-  created_at: string
-}
+import { CreateInputOrder, Orders } from '@'
+import { createClient } from '@'
 
-export type CreateInputReview = Omit<Review, 'id' | 'user_id' | 'created_at'>
-```
+export async function createOrder(input: CreateInpotOrder): Promise<Orders> {
+  // supabase 연결
+  const supabase = await createCleint()
 
-```ts
-import { useQuery } from '@tanstack/react-query'
-import { createClient } from '@/lib/supabase/client'
-import { Review } from '@/types/reviews'
-
-export async function createReview(input: CreateInputReview): Promise<Review> {
-  const supabase = createClient()
+  // supabase 통해 로그인 체크
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  // supabase 서버에 쿠키에 있는 로그인 토큰을 보내서 진짜인지 확인하는 것
+  if (!user) throw new Error('로그인하세염')
 
-  if (!user) throw new Error('로그인하셈')
+  // localStorage 조작 방지를 위한 input에서 넘어오는 데이터 중 바로 체크 할 수 있는 product_id 수집
+  // ✏️ ['abc','def',...]
 
-  const { data: review, error: reviewError } = await supabase
-    .from('reviews')
-    .insert({
-      user_id: user.id,
-      product_id: input.product_id,
-      rating: input.rating,
-      content: input.content,
-    })
-    .select() // 돌려줘! 항상 배열
-  // .single() 하나먄! 객체  한개
+  const productIds = input.items.map((item) => item.product_id)
 
-  if (ReviewError) throw reviewError
-  return review as Review
-}
-```
+  // products DB 테이블에서 비교할 데이터 가지고 오기
+  const { data: products, error: productsError } = await supabase
+    .from('products')
+    .select('id, price_krw')
+    .in('id', productIds)
 
-```ts
-export const useCreateReview = () => {
-  return useMutation({
-    mutationFn: createReview,
+  if (productsError) throw productsError
+
+  // 데이터 갈아끼우기
+  // verifiedItems = {product_id: '', product.name:'', ...}
+  const verifiedItems = input.items.map((item) => {
+    const productsCheck = products.find(
+      (product) => product.id === item.product_id
+      if (!productsCheck) throw new Error('제품없음여')
+    )
+
+    return {
+      // 화이트 리스트 적용
+      product_id: product.id,
+      product_name: product.name,
+      quantity: item.quantity,
+      price_at_purchase: product.price_krw,
+    }
   })
-}
 
-// 보완이 안중요한 게 아닌 RLS로 충분한 거임
-// 브라우저에 맡겨도 되면 일꾼이 supabase로 직행하고
-// 맡기면 안되면 (돈, 비밀키) 일꾼이 POST로 서버를 거친다
+  // 총액 계산하기
+  const total_krw = verifiedItems.reduce((sum, item)=>
+    sum + item.price_at_purchase * item.quantity, 0
+  )
+
+ // order
+
+}
 ```
