@@ -107,8 +107,22 @@ src/
 | 🖼️ Assets   | 에셋 / 데이터    |
 | 🎨 Style    | UI / 스타일 변경 |
 | 📝 Docs     | 문서 작업        |
+| ⚽️ Troubleshooting | 트러블슈팅 사례 (재현 · 원인 · 수정 · Before/After 증거) |
 
 형식: `<emoji><Type>: <설명>` · PR 제목: `[<emoji><Type>/<issue>] <title>`
+
+### ⚽️ 트러블슈팅 컨벤션
+
+> 사례 하나 = 브랜치 하나 = PR 하나. **PR 자체가 트러블슈팅 기록**이 되도록 정리합니다.
+
+| 구분 | 규칙 | 예시 |
+| --- | --- | --- |
+| 브랜치 | `troubleshoot/<사례번호>-<요약>` | `troubleshoot/02-order-double-submit` |
+| 커밋 | `⚽️Troubleshooting: <설명>` (코드 수정은 기존처럼 `🐛Fix`, 증거·카드는 `⚽️Troubleshooting`) | `⚽️Troubleshooting: 사례#2 연타 재현 증거 + 카드` |
+| PR 제목 | `[⚽️Troubleshooting/#사례번호] <요약>` | `[⚽️Troubleshooting/#2] 주문 버튼 연타 시 중복 주문` |
+| PR 본문 | [트러블슈팅 PR 템플릿](.github/PULL_REQUEST_TEMPLATE/troubleshooting.md) — 증상 · 재현 · 가설(AI/직접) · 확인 · 원인 · 해결 · Before/After · 배운 것 | |
+| 라벨 | `⚽️Troubleshooting` | |
+| 증거 | `docs/study/evidence/caseNN-<요약>/` | [`case01-order-price`](docs/study/evidence/case01-order-price/) |
 
 ---
 
